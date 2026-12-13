@@ -1,0 +1,224 @@
+\documentclass[10pt,twocolumn,a4paper]{article}
+
+\usepackage{lmodern}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[a4paper,top=0.62in,bottom=0.62in,left=0.62in,right=0.62in,columnsep=0.22in]{geometry}
+\usepackage{booktabs}
+\usepackage{titlesec}
+\usepackage{amsmath}
+\usepackage{microtype}
+\usepackage[hidelinks]{hyperref}
+
+\pagestyle{empty}
+\setlength{\parindent}{1em}
+\setlength{\parskip}{0pt}
+
+% ---- IEEE-style headings: centred, small caps, Roman numerals
+\titleformat{\section}{\centering\normalfont\scshape\small}{\thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.4ex plus .3ex}{0.7ex}
+\renewcommand{\thesection}{\Roman{section}}
+\renewcommand{\thesubsection}{\Alph{subsection}}
+\renewcommand{\tablename}{TABLE}
+\renewcommand{\thetable}{\Roman{table}}
+\usepackage[font=footnotesize,labelfont=sc,labelsep=newline,justification=centering]{caption}
+
+\makeatletter
+\renewcommand\maketitle{%
+  \twocolumn[{%
+    \centering
+    {\LARGE\bfseries Reproducing and Extending a MobileNetV2\\[2pt]
+     Plant-Disease Classifier: A Reproducibility Audit\par}
+    \vspace{10pt}
+    {\large Cheruku Niranjan Rao\par}
+    \vspace{4pt}
+    {\small M.Tech (Artificial Intelligence), Year 1, Semester 1\par}
+    {\small AI-F-1001 --- Fundamentals of Artificial Intelligence Lab\par}
+    {\small Faculty: Dr.\ Pallavi Athe \quad$\cdot$\quad Indian Institute of Information
+     Technology, Bhopal\par}
+    \vspace{9pt}
+    \begin{minipage}{0.86\textwidth}
+      \small
+      \textbf{\textit{Abstract}---}%
+      This paper reproduces the MobileNetV2 plant-disease classifier of Khalid and Karan (2024),
+      which reports 96\% accuracy on a 20-class subset of the New Plant Diseases Dataset, and
+      audits whether that figure is reachable. A frozen ImageNet backbone with a four-layer dense
+      head was implemented in PyTorch and trained for 20 epochs on 640 images, reaching 84.38\%
+      against the paper's 96\%. Eighteen reproducibility gaps were recorded and seven controlled
+      experiments were run, each changing one factor. Training-data volume proved dominant:
+      tripling the per-class sample raised accuracy to 92.71\%, with precision, recall and F1 all
+      exceeding the published values. The method's behaviour is reproducible; its exact numbers
+      are not, and the difference is data volume rather than method.
+      \vspace{3pt}\par
+      \textbf{\textit{Index Terms}---}Convolutional neural networks, transfer learning, plant
+      disease detection, reproducibility, MobileNetV2.
+    \end{minipage}
+    \vspace{14pt}
+  }]%
+}
+\makeatother
+
+\begin{document}
+\maketitle
+
+\section{Introduction and Research Objective}
+
+Crop diseases caused by fungi, bacteria and viruses reduce yield, and the earlier they are
+identified the cheaper they are to contain. Identification is still largely visual: a trained
+person walks a field and names a lesion. That does not scale to large holdings, depends on
+expertise that is unevenly distributed, and is slow enough that an infection spreads before it
+is named. Khalid and Karan~\cite{khalid2024} propose a small convolutional network trained
+directly on leaf photographs, light enough to run on a phone, with Grad-CAM heatmaps so that a
+prediction can be inspected rather than merely believed. They report 96\% accuracy on a
+20-class subset of the New Plant Diseases Dataset~\cite{bhattarai}.
+
+Their paper specifies the architecture and the optimiser but not the four dense widths, the
+dropout rate or the learning rate, and it publishes no code. This work therefore has three
+objectives: \emph{(i)} to rebuild the pipeline faithfully and measure how far it lands from the
+reported figures; \emph{(ii)} to audit the paper systematically and record every gap, rather
+than attribute a shortfall to a single guessed cause; and \emph{(iii)} to improve the result
+without altering the authors' method, so that any gain is attributable to a declared change.
+
+\section{Methodology and Implementation}
+
+\subsection{Architecture}
+The reproduced pipeline is the paper's Section~3.3.2 branch: a MobileNetV2~\cite{sandler}
+backbone pretrained on ImageNet, with its classification layers removed and all 2{,}223{,}872
+backbone parameters frozen; the global-average-pooled 1280-dimensional output is passed through
+four dense layers of 512, 256, 128 and 64 units, each with ReLU and dropout, terminating in a
+20-way softmax. The head carries 829{,}652 trainable parameters. Grad-CAM~\cite{selvaraju} is
+applied to the last feature layer.
+
+\subsection{Dataset and preprocessing}
+The New Plant Diseases Dataset supplies 87{,}867 images across 38 classes. The 20 classes with
+the largest image counts are retained, ties broken by ascending class index, and the selection
+is recorded so it can be reproduced. Two stratified subsets are used: 40 images per class (800
+images, 640/160 train/validation) for the reproduction, and 120 per class (2{,}400 images,
+1{,}920/480) for the extension. Images are resized bilinearly to $224\times224$ and pixel values
+divided by 255, as Section~3.2 specifies.
+
+\subsection{Tools and experimental setup}
+Everything runs in PyTorch 2.15.0+cpu with torchvision 0.29.2+cpu on Python 3.12, on a single
+CPU core with no GPU. TensorFlow could not allocate memory for MobileNetV2 at any batch size on
+the available machine, which is why the framework differs from the paper's Keras; the
+architecture, loss, optimiser, epoch count, effective batch size and metrics are unchanged.
+Training uses Adam at $10^{-3}$ for 20 epochs, with batch 64 realised as eight micro-batches of
+eight accumulated steps. Three deviations are declared in advance: the evaluation split is
+carved from the dataset's training portion rather than its official validation directory; a
+per-class cap replaces the full 70{,}295 images; and the framework substitution above.
+
+\section{Experimental Investigation and Proposed Extension}
+
+The extension is not a new architecture but a controlled investigation of the shortfall. A
+systematic audit of the paper produced eighteen numbered gaps: ten implementation gaps (dense
+widths, dropout rate, learning rate, frozen-backbone reading, batch realisation, framework,
+scale, split, input normalisation, feature caching) and eight methodological ones (unnamed
+classes, an internal contradiction between the abstract and Section~4.3, macro-versus-weighted
+ambiguity, absent variance reporting, no limitations section, qualitative-only Grad-CAM, and
+laboratory-only imagery).
+
+Seven experiments follow, each changing exactly one factor against the reproduced baseline
+while holding data, split, seed, metric and epoch count fixed, so that each delta is
+attributable: E1 fine-tunes the last backbone block; E2 adds offline augmentation; E3 replaces
+the constant learning rate with cosine decay; E4 applies label smoothing; E5 applies mixup in
+feature space; E6 applies test-time augmentation; E7 triples the per-class sample to 120. The
+design deliberately admits failure: an experiment that degrades accuracy is reported as a
+failure, and three did.
+
+\section{Results and Discussion}
+
+Table~\ref{tab:repro} sets the reproduction against the paper's reported figures. No metric
+falls within the 2\% relative threshold set for a pass, but all four are of the same order of
+magnitude, which indicates a model that behaves like the authors' but is under-resourced rather
+than mis-specified.
+
+\begin{table}[t]
+\centering
+\caption{Reproduction against the paper's reported figures.}
+\label{tab:repro}
+\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Metric & Paper & Reproduced & Abs.\ diff & Rel.\ diff \\
+\midrule
+Accuracy  & 0.96 & 0.8438 & $-0.116$ & $-12.1\%$ \\
+Precision & 0.90 & 0.8652 & $-0.035$ & $-3.9\%$  \\
+Recall    & 0.89 & 0.8438 & $-0.046$ & $-5.2\%$  \\
+F1-score  & 0.89 & 0.8374 & $-0.053$ & $-5.9\%$  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[t]
+\centering
+\caption{Seven experiments, one factor each. $\Delta$ = change in accuracy (pp) vs the 0.8438 baseline.}
+\label{tab:exps}
+\small
+\begin{tabular}{@{}llrc@{}}
+\toprule
+ID & Change & $\Delta$ & Outcome \\
+\midrule
+E7 & Data $40\to120$ per class & $+8.33$ & improved \\
+E2 & Offline augmentation      & $+3.74$ & improved \\
+E4 & Label smoothing $\epsilon=0.1$ & $+0.62$ & improved \\
+E5 & Mixup on features         & $+0.62$ & improved \\
+E1 & Fine-tune last block      & $-1.25$ & failed   \\
+E6 & Test-time augmentation    & $-1.88$ & failed   \\
+E3 & Cosine learning-rate decay& $-9.38$ & failed   \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:exps} reports the seven experiments. Data volume dominates: E7 gains 8.33 points,
+more than twice the next best, and lifts accuracy to 0.9271 with precision 0.9336, recall 0.9271
+and F1 0.9259 --- all three now above the paper's reported figures, with only accuracy remaining
+short at 3.4\% relative. Since the architecture, loss, optimiser and epoch count were unchanged,
+the entire gain is attributable to the data.
+
+Three findings follow. First, the shortfall was a data problem rather than a modelling one.
+Second, regularisation helps only marginally on this sample, while fine-tuning the backbone on
+640 images actively hurts ($-1.25$), because it trades pretrained structure for noise. Third,
+E3's 9.38-point loss is instructive: decaying the learning rate made the model worse, which
+shows the baseline was \emph{under}-trained, not over-trained, and that the original diagnosis of
+that gap was wrong. Negative results of this kind are more informative than a marginal gain.
+
+The limitations remain open and are stated rather than implied. The evaluation split is ours, not
+the dataset's official validation directory (I8); the framework is PyTorch, not Keras (I6); the
+four dense widths, dropout rate and learning rate are our choices (I1--I3); and every image is a
+laboratory photograph against a uniform background, so nothing here tests a cluttered field
+scene (M7). The improved model's validation set also grew with its training set, so the 0.8438
+and 0.9271 figures are not perfectly like-for-like. Finally, the paper's own aggregates cannot be
+verified as stated: its Section~4.3 reports 96/96/96 where its abstract reports 90/89/89.
+
+\section{Conclusion}
+
+The authors' method is reproducible in behaviour but not in exact number on commodity hardware.
+A faithful rebuild reaches 84.38\% against a reported 96\%; a systematic audit and seven
+controlled experiments identify training-data volume as the dominant cause; and tripling the
+per-class sample, with the model untouched, reaches 92.71\% with precision, recall and F1 all
+exceeding the published values. Future work is to run at the paper's full scale, to evaluate on
+cluttered field imagery, and to attach a quantitative faithfulness score to the Grad-CAM maps,
+which neither the paper nor this reproduction measures.
+
+\begin{thebibliography}{9}
+\small
+\setlength{\itemsep}{0pt}
+\bibitem{khalid2024} M.~M. Khalid and O.~Karan, ``Deep learning for plant disease detection,''
+\emph{Int.\ J.\ Mathematics, Statistics, and Computer Science}, vol.~2, pp.~75--84, 2024,
+doi: 10.59543/ijmscs.v2i.8343.
+
+\bibitem{bhattarai} S.~Bhattarai, ``New Plant Diseases Dataset,'' Kaggle. [Online].
+Available: \url{https://www.kaggle.com/datasets/vipoooool/new-plant-diseases-dataset}
+
+\bibitem{mohanty} S.~P. Mohanty, D.~P. Hughes, and M.~Salath\'e, ``Using deep learning for
+image-based plant disease detection,'' \emph{Frontiers in Plant Science}, vol.~7, art.~1419, 2016.
+
+\bibitem{sandler} M.~Sandler, A.~Howard, M.~Zhu, A.~Zhmoginov, and L.-C. Chen, ``MobileNetV2:
+Inverted residuals and linear bottlenecks,'' in \emph{Proc.\ IEEE CVPR}, 2018, pp.~4510--4520.
+
+\bibitem{selvaraju} R.~R. Selvaraju, M.~Cogswell, A.~Das, R.~Vedantam, D.~Parikh, and D.~Batra,
+``Grad-CAM: Visual explanations from deep networks via gradient-based localization,'' in
+\emph{Proc.\ IEEE ICCV}, 2017, pp.~618--626.
+\end{thebibliography}
+
+\end{document}

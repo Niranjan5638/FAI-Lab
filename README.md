@@ -82,6 +82,21 @@ and that gap I3 in the limitations document was misdiagnosed.
 
 ---
 
+## End-semester examination deliverables
+
+The department's end-semester practical asks for three artefacts. This repository carries all three:
+
+| Requirement | Where it is | How it meets the brief |
+|---|---|---|
+| Presentation, **maximum 8 slides excluding the title slide** | `AI_Research_Paper_Presentation.pptx` | 9 slides in total: one title plus 8 content slides, in the order the brief lists them (problem/motivation/objective, paper and contribution, method, implementation and setup, reproduction and validation, extension and design, results and comparison, analysis/limitations/conclusion). |
+| Technical report, **maximum 2 pages**, IEEE two-column preferred | `Technical_Report.pdf` | Exactly 2 pages including both tables and the references; two-column IEEE-style layout with numbered Roman sections, abstract, index terms and a numbered reference list. |
+| Implementation ready for live demonstration | `Original_Project_Implementation.ipynb`, `Improved_Project_Implementation.ipynb`, `Experiments/` | Every notebook runs end to end from the committed data, with saved outputs as evidence. |
+
+The distinction the brief asks for — the original paper's contribution versus my own — is stated on
+slide 3, in the report's introduction, and in the attribution section below.
+
+---
+
 ## Repository contents
 
 | File | What it is |
@@ -93,7 +108,9 @@ and that gap I3 in the limitations document was misdiagnosed.
 | [`Limitaions.docx`](Limitaions.docx) | **Stage 4.** 18 numbered limitations — 10 implementation gaps and 8 methodological ones — each with its evidence from the Stage 3 run and the metric it affects. |
 | [`Experiments/`](Experiments/) | **Stage 5.** Seven self-contained experiment notebooks, each with a premise, methodology, measured result and conclusion. |
 | [`Improved_Project_Implementation.ipynb`](Improved_Project_Implementation.ipynb) | **Stage 6.** The promoted improvement (E7), executed, validated against both the paper and the Stage 3 reproduction. |
-| [`AI_Research_Paper_Presentation.pptx`](AI_Research_Paper_Presentation.pptx) | **Stage 7.** 11-slide deck for a 10-minute viva, native editable shapes and charts, word-for-word speaker notes on every slide. |
+| [`AI_Research_Paper_Presentation.pptx`](AI_Research_Paper_Presentation.pptx) | **Stage 7.** Presentation deck — title slide plus **8 content slides**, matching the end-semester limit. Native editable shapes and charts, word-for-word speaker notes on every slide, ~8:10 of speech. |
+| [`Technical_Report.pdf`](Technical_Report.pdf) | **End-semester report.** Two-page IEEE-style two-column technical report: abstract, methodology, experimental investigation, results, conclusion, references. |
+| [`Technical_Report.tex`](Technical_Report.tex) | LaTeX source for the report, so it can be edited and rebuilt. |
 | [`VIVA_Questions.docx`](VIVA_Questions.docx) | **Stage 7.** Q1 technical abstract (98 words) and Q2 failure condition with a designed experiment. |
 | [`data/plantvillage_20c_40.zip`](data/plantvillage_20c_40.zip) | 800-image subset (20 classes × 40), used by Stage 3, Stage 6 and experiments E2–E6. |
 | [`data/imgs120.zip`](data/imgs120.zip) | 2,400-image subset (20 classes × 120), used by E7. |
